@@ -4,7 +4,7 @@ import { dayKey, loadGoal, onProfileChange, readsByDay, streak } from "@/lib/pro
 import { loadSeen } from "@/lib/seen";
 
 /* Top-right pill on a story: today's reading against your daily goal ("Today ◔ 1 / 3"), "Done" once the goal is met.
-   A story counts when you reach its end (ReadEnd), and the pill fills right then. Tap / hover for the details. */
+   A story counts as soon as you open it (MarkRead), and the pill fills right then. Tap / hover for the details. */
 const ic = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 const CheckIcon = () => (<svg viewBox="0 0 16 16" aria-hidden><circle cx="8" cy="8" r="5.75" {...ic} /><path d="M5.6 8.2l1.6 1.6 3.2-3.4" {...ic} /></svg>);
 const BookIcon = () => (<svg viewBox="0 0 16 16" aria-hidden><path d="M8 4.5C6.8 3.6 5 3.2 2.5 3.2v9c2.5 0 4.3.4 5.5 1.3 1.2-.9 3-1.3 5.5-1.3v-9C11 3.2 9.2 3.6 8 4.5zM8 4.5v9" {...ic} /></svg>);
@@ -52,7 +52,7 @@ export default function TodayProgress({ slug }: { slug: string }) {
   useEffect(() => { const id = requestAnimationFrame(() => setShown(frac)); return () => cancelAnimationFrame(id); }, [frac]);
   const shownNum = useCountUp(s.loaded ? today : 0);
   // a short glow on the border as the count goes up: when the story opens (0 → today's count, with the ring sweep
-  // and count-up) and again when you finish a story on this page
+  // and count-up) and again when this story counts
   const prev = useRef<number | null>(null);
   const [bump, setBump] = useState(false);
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function TodayProgress({ slug }: { slug: string }) {
 
       <div id={tipId} role="tooltip" className={`sb-tip${open ? " is-open" : ""}`} style={{ "--caret": `${caret}px` } as React.CSSProperties}>
         <span className="sb-tip__row"><CheckIcon /><span>{done ? <>Daily goal done: <b>{today} {today === 1 ? "story" : "stories"}</b> today</> : <><b>{today} of {goal}</b> stories read today</>}</span></span>
-        <span className="sb-tip__row"><BookIcon /><span>{thisRead ? "You finished this story" : "Read to the end and this one counts"}</span></span>
+        <span className="sb-tip__row"><BookIcon /><span>{thisRead ? "This story counts toward today" : "Past today's free stories, this one doesn't count"}</span></span>
         {run > 0 && <span className="sb-tip__row"><FlameIcon /><span><b>{run}-day</b> streak</span></span>}
       </div>
     </div>

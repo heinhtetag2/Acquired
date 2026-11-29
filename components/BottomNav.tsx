@@ -25,7 +25,7 @@ const TABS = [
   { label: "Discover", href: "/", Icon: DiscoverIcon },
   { label: "Shelf", href: "/shelf", Icon: ShelfIcon }, // your saved stories
 ];
-const MAIN = new Set([...TABS.map((t) => t.href), "/me"]); // /me gets its own profile row in the More sheet
+const MAIN = new Set([...TABS.map((t) => t.href), "/me", "/settings"]); // /me gets its own profile row in the More sheet
 const BackIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" {...ic} /></svg>);
 
 /** Detail pages get the compact bar (Back + Home). Value = where Back goes when there's no history to return to. */
@@ -119,7 +119,7 @@ export default function BottomNav() {
   const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
   const extra = site.menu.filter((l) => !MAIN.has(l.href));
   // pages listed under More (e.g. New / the Library) light up the More tab while you're on them
-  const inMore = !TABS.some((t) => isActive(t.href)) && (extra.some((l) => isActive(l.href)) || isActive("/me"));
+  const inMore = !TABS.some((t) => isActive(t.href)) && (extra.some((l) => isActive(l.href)) || isActive("/me") || isActive("/settings"));
 
   return (
     <>

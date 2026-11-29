@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { PT_Serif, Sofia_Sans_Condensed, Geist, Archivo } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { PT_Serif, Geist, Archivo } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import BottomNav from "@/components/BottomNav";
@@ -15,14 +15,26 @@ const serif = localFont({
   ],
   variable: "--ff-serif", display: "swap",
 });
-const display = Sofia_Sans_Condensed({ subsets: ["latin"], weight: ["400", "500"], variable: "--ff-display", display: "swap" });
+// self-hosted: Google now answers next/font with a link Turbopack can't read for this family
+const display = localFont({
+  src: [
+    { path: "../node_modules/@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../node_modules/@fontsource/sofia-sans-condensed/files/sofia-sans-condensed-latin-500-normal.woff2", weight: "500", style: "normal" },
+  ],
+  variable: "--ff-display", display: "swap",
+});
 const sans = Geist({ subsets: ["latin"], variable: "--ff-sans", display: "swap", preload: false });
 const logo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--ff-logo", display: "swap", preload: false });
+
+// Draw edge to edge so the dark pages run up behind the iPhone status bar (no cream strip).
+export const viewport: Viewport = { viewportFit: "cover", themeColor: "#131517" };
 
 export const metadata: Metadata = {
   title: "Scrollbook | One story at a time",
   description: "Short, true stories about the companies and people that shape the world. Swipe, save, read.",
   robots: { index: false, follow: false },
+  // Added to the iPhone Home Screen, it opens full screen like an app.
+  appleWebApp: { capable: true, title: "Scrollbook", statusBarStyle: "black-translucent" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

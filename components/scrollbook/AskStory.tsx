@@ -100,11 +100,9 @@ export default function AskStory({ slug, suggestions = [] }: { slug: string; sug
             role="button" tabIndex={0} aria-label={full ? "Shrink" : "Full screen"} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setFull((f) => !f); } }}>
             <span />
           </div>
+          {/* one quiet row: the name and close. What the answers draw on is said once, in the empty state */}
           <header className="askp__head">
-            <div>
-              <h2 id="askp-title" className="askp__title">Ask this story</h2>
-              <p className="askp__sub">Answers come only from this story and its sources.</p>
-            </div>
+            <h2 id="askp-title" className="askp__title">Ask this story</h2>
             <button type="button" className="askp__close" onClick={close} aria-label="Close"><CloseIcon /></button>
           </header>
 
@@ -112,7 +110,7 @@ export default function AskStory({ slug, suggestions = [] }: { slug: string; sug
             {turns.length === 0 && (
               <div className="askp__empty">
                 <span className="askp__empty-icon" aria-hidden><AskIcon /></span>
-                <p>Ask anything about this story. Or select a sentence in it and tap Ask.</p>
+                <p>Ask anything about this story, or select a sentence and tap Ask. Answers come only from the story and its sources.</p>
               </div>
             )}
             {turns.map((t, i) => (

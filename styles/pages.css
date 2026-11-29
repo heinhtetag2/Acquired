@@ -306,8 +306,9 @@ a.deck__saved:active { transform: scale(.96); }
 @media (max-width: 767px) {
   /* the deck colour runs under the bottom bar: drop the body's bar padding here and pad the deck itself */
   body:has(main.deck) { padding-bottom: 0; }
-  .deck { min-height: 100svh; padding-bottom: calc(var(--bnav-space, 96px) + var(--space-3xs)); }
-  .deck__stage { min-height: 380px; }
+  /* Discover is one fixed screen on phones, like an app: it never scrolls, the card shrinks to fit, edge to edge under the status bar */
+  .deck { position: fixed; inset: 0; min-height: 0; padding-bottom: calc(var(--bnav-space, 96px) + var(--space-3xs)); }
+  .deck__stage { min-height: 0; }
   .deck__title { font-size: var(--text-3xl); }
   .deck__body { padding: var(--space-xs) var(--space-xs) var(--space-sm); gap: 8px; }
   .deck__actions { margin-top: var(--space-2xs); }
@@ -475,11 +476,15 @@ html:has(main.ob), body:has(main.ob) { background: #131517; }
 body:has(main.ob) { padding-bottom: 0 !important; }
 .ob :focus-visible { outline: 2px solid var(--ob-light); outline-offset: 3px; }
 
-.ob__top { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; gap: var(--space-2xs); padding-bottom: var(--space-2xs); }
+.ob__top { display: grid; grid-template-columns: minmax(44px, auto) 1fr minmax(44px, auto); align-items: center; gap: var(--space-2xs); padding-bottom: var(--space-2xs); }
 /* back / close: just the icon (a 44px tap area, the glyph lined up with the page margin) */
 .ob__icon { width: 44px; height: 44px; margin-left: -12px; display: flex; align-items: center; justify-content: center; cursor: pointer;
   background: none; border: 0; color: var(--ob-light); border-radius: var(--r-full); transition: opacity var(--dur-fast); }
 .ob__icon:hover { opacity: .7; }
+.ob { --theme-light: var(--ob-light); --theme-dark: var(--ob-dark); } /* what the shared Back pill's hover uses */
+.ob__back svg { flex: none; }
+.ob__optional { opacity: .55; }
+.ob__back { align-self: center; justify-self: start; --btn-fill: color-mix(in srgb, var(--ob-light) 7%, transparent); --btn-text: var(--ob-light); } /* the story page's light-on-dark colours (onboarding flips cream / ink) */
 .ob__icon svg { width: 20px; height: 20px; }
 .ob__progress { display: flex; gap: 6px; }
 .ob__progress span { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ob-light) 18%, transparent); transition: background 300ms; }
@@ -506,29 +511,65 @@ body:has(main.ob) { padding-bottom: 0 !important; }
 .ob__stack-card--2 { transform: translate(-50%, -50%); z-index: 2; animation-delay: 220ms; }
 @keyframes ob-deal { from { opacity: 0; translate: 0 40px; scale: .9; } }
 
-/* 2 how it works: a card that leans right (save) then left (skip), on a loop */
-.ob__demo { position: relative; height: 210px; margin: var(--space-xs) 0; }
-.ob__demo-card { position: absolute; left: 50%; top: 0; width: 150px; height: 200px; margin-left: -75px; border-radius: var(--r-base); overflow: hidden;
-  background: #1b1e21; border: 1px solid color-mix(in srgb, var(--ob-light) 16%, transparent); box-shadow: 0 18px 40px rgba(0, 0, 0, .35);
-  display: flex; flex-direction: column; animation: ob-swipe 4.2s cubic-bezier(.45, 0, .2, 1) infinite; }
-.ob__demo-card--back { animation: none; transform: scale(.92) translateY(10px); filter: brightness(.8); }
-.ob__demo-art { flex: 1; background: #1b1e21; }
-.ob__demo-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.ob__demo-lines { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
-.ob__demo-lines span { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ob-light) 30%, transparent); }
-.ob__demo-lines span:nth-child(2) { width: 80%; } .ob__demo-lines span:nth-child(3) { width: 55%; }
-@keyframes ob-swipe {
-  0%, 12% { transform: none; opacity: 1; }
-  30% { transform: translateX(110px) rotate(10deg); opacity: 0; }
-  31% { transform: none; opacity: 0; } 42%, 56% { transform: none; opacity: 1; }
-  74% { transform: translateX(-110px) rotate(-10deg); opacity: 0; }
-  75% { transform: none; opacity: 0; } 88%, 100% { transform: none; opacity: 1; }
+/* 2 how it works: three cards fanned out; the middle one is swiped left or right, on a loop (DemoDeck) */
+.ob__demo { position: relative; height: 236px; margin: var(--space-xs) 0 var(--space-s); }
+.ob__demo-card { position: absolute; left: 50%; top: 8px; width: 140px; aspect-ratio: 140 / 214; margin-left: -70px;
+  border-radius: var(--r-base); overflow: hidden; display: flex; flex-direction: column;
+  background: #1b1e21; border: 1px solid color-mix(in srgb, var(--ob-light) 16%, transparent); box-shadow: 0 18px 40px rgba(0, 0, 0, .4);
+  --mid: none; --left: translateX(-62%) rotate(-9deg) scale(.88); --right: translateX(62%) rotate(9deg) scale(.88);
+  transition: transform 1000ms cubic-bezier(.65, 0, .35, 1), filter 1000ms cubic-bezier(.65, 0, .35, 1); }
+/* dealt in once, when the step opens (only then: re-running it on a later swap would flash the card out) */
+.ob__demo.is-new .ob__demo-card { animation: ob-deal 700ms cubic-bezier(.22, 1, .36, 1) both; }
+.ob__demo-card.is-mid { transform: var(--mid); z-index: 3; transition-delay: 200ms; } /* comes in once the swiped card has been pulled */
+.ob__demo-card.is-left { transform: var(--left); filter: brightness(.62); z-index: 1; }
+.ob__demo-card.is-right { transform: var(--right); filter: brightness(.62); z-index: 2; }
+.ob__demo.is-new .is-left { animation-delay: 60ms; } .ob__demo.is-new .is-right { animation-delay: 140ms; } .ob__demo.is-new .is-mid { animation-delay: 220ms; }
+/* the swipe: the middle card is pulled a little toward its side (held, as if under a thumb), then thrown out that way
+   on top of the others, and drops behind to settle at the back on that side. Meanwhile the card at the back on that
+   side glides round behind to the other side, and the remaining one comes into the middle */
+.ob__demo-card.is-out-left { animation: ob-out-left 1100ms cubic-bezier(.65, 0, .35, 1) both; }
+.ob__demo-card.is-out-right { animation: ob-out-right 1100ms cubic-bezier(.65, 0, .35, 1) both; }
+.ob__demo-card.is-around-left { animation: ob-around-left 1100ms cubic-bezier(.65, 0, .35, 1) both; }
+.ob__demo-card.is-around-right { animation: ob-around-right 1100ms cubic-bezier(.65, 0, .35, 1) both; }
+@keyframes ob-out-left {
+  0% { transform: var(--mid); z-index: 4; }
+  20% { transform: translateX(-12px) rotate(-3.5deg); z-index: 4; }
+  52% { transform: translateX(-96%) rotate(-15deg) scale(.94); z-index: 4; }
+  60% { z-index: 1; }
+  100% { transform: var(--left); z-index: 1; }
 }
+@keyframes ob-out-right {
+  0% { transform: var(--mid); z-index: 4; }
+  20% { transform: translateX(12px) rotate(3.5deg); z-index: 4; }
+  52% { transform: translateX(96%) rotate(15deg) scale(.94); z-index: 4; }
+  60% { z-index: 2; }
+  100% { transform: var(--right); z-index: 2; }
+}
+@keyframes ob-around-right {
+  0%, 20% { transform: var(--left); z-index: 0; opacity: 1; }
+  60% { transform: translateY(-4px) scale(.8); z-index: 0; opacity: .5; }
+  100% { transform: var(--right); z-index: 2; opacity: 1; }
+}
+@keyframes ob-around-left {
+  0%, 20% { transform: var(--right); z-index: 0; opacity: 1; }
+  60% { transform: translateY(-4px) scale(.8); z-index: 0; opacity: .5; }
+  100% { transform: var(--left); z-index: 1; opacity: 1; }
+}
+.ob__demo-art { flex: 1; min-height: 0; background: #1b1e21; }
+.ob__demo-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* loading lines, with a soft shimmer running across them */
+.ob__demo-lines { display: flex; flex-direction: column; gap: 6px; padding: 11px 12px 13px; }
+.ob__demo-lines span { height: 6px; border-radius: 3px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--ob-light) 18%, transparent) 30%, color-mix(in srgb, var(--ob-light) 38%, transparent) 50%, color-mix(in srgb, var(--ob-light) 18%, transparent) 70%) 0 0 / 300% 100%;
+  animation: ob-shimmer 1.8s linear infinite; }
+.ob__demo-lines span:nth-child(2) { width: 80%; } .ob__demo-lines span:nth-child(3) { width: 55%; }
+@keyframes ob-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .ob__demo-card, .ob__demo-card[class*=is-out], .ob__demo-card[class*=is-around], .ob__demo-lines span { animation: none; transition: none; } }
 /* the three tips in one rounded box (icon + a short line each), like a feature list on a paywall sheet */
 .ob__how { display: flex; flex-direction: column; gap: 16px; padding: 18px 18px; border-radius: var(--r-lg);
   background: color-mix(in srgb, var(--ob-light) 6%, transparent); }
 .ob__how li { display: flex; gap: 14px; align-items: center;
-  font-family: var(--font-body); font-size-adjust: var(--adjust-body); font-size: var(--text-sm); line-height: 1.4; color: color-mix(in srgb, var(--ob-light) 90%, transparent); }
+  font-family: var(--font-sans); font-size-adjust: none; font-size: 15px; line-height: 1.4; letter-spacing: -.005em; color: color-mix(in srgb, var(--ob-light) 90%, transparent); } /* UI copy: the sans */
 .ob__how-dot { width: 20px; flex: none; display: flex; color: color-mix(in srgb, var(--ob-light) 70%, transparent); } /* neutral, like the text */
 .ob__how-dot svg { width: 20px; height: 20px; }
 
@@ -548,19 +589,20 @@ body:has(main.ob) { padding-bottom: 0 !important; }
 .ob__topic-name { font-family: var(--font-display); font-size-adjust: var(--adjust-display); font-size: var(--text-base); letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1.1; }
 .ob__topic-n { color: color-mix(in srgb, var(--ob-light) 60%, transparent); }
 
-/* 4 goal: three radio cards */
-.ob__goals { display: flex; flex-direction: column; gap: 10px; margin-top: var(--space-xs); }
-.ob__goal { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--r-base); cursor: pointer; text-align: left;
-  background: color-mix(in srgb, var(--ob-light) 7%, transparent); color: var(--ob-light); border: 1px solid color-mix(in srgb, var(--ob-light) 14%, transparent); }
-.ob__goal.is-on { background: color-mix(in srgb, var(--ob-a400) 22%, transparent); border-color: var(--ob-a400); }
-.ob__goal-n { width: 48px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--r-full);
-  font-family: var(--font-serif); font-size-adjust: var(--adjust-serif); font-size: var(--text-3xl); background: color-mix(in srgb, var(--ob-light) 10%, transparent); }
-.ob__goal.is-on .ob__goal-n { background: var(--ob-a400); color: var(--ob-dark); }
-.ob__goal-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-.ob__goal-text b { font-family: var(--font-display); font-size-adjust: var(--adjust-display); font-size: var(--text-lg); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; }
-.ob__goal-text span { font-family: var(--font-body); font-size-adjust: var(--adjust-body); font-size: var(--text-sm); color: color-mix(in srgb, var(--ob-light) 72%, transparent); }
-.ob__goal-radio { width: 22px; height: 22px; flex: none; border-radius: var(--r-full); border: 2px solid color-mix(in srgb, var(--ob-light) 35%, transparent); }
-.ob__goal.is-on .ob__goal-radio { border: 7px solid var(--ob-a400); }
+/* 4 goal: three plain rows, all one (60px) height. Name and minutes on the left, the number set big in the serif on the
+   right. The chosen one turns cream with dark text, like the Continue button, so the pick reads at a glance. */
+.ob__goals { display: flex; flex-direction: column; gap: 8px; margin-top: var(--space-xs); }
+.ob__goal { height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 20px; border-radius: var(--r-base);
+  cursor: pointer; text-align: left; border: 0; color: var(--ob-light); background: color-mix(in srgb, var(--ob-light) 6%, transparent);
+  transition: background-color 220ms ease, color 220ms ease, transform 160ms ease; }
+.ob__goal:active { transform: scale(.985); }
+.ob__goal.is-on { background: var(--ob-light); color: var(--ob-dark); }
+.ob__goal-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ob__goal-text b { font-family: var(--font-display); font-size-adjust: var(--adjust-display); font-size: var(--text-lg); font-weight: 400; letter-spacing: var(--track-display); text-transform: uppercase; line-height: 1; }
+.ob__goal-text span { font-family: var(--font-sans); font-size-adjust: none; font-size: 13px; line-height: 1.2; white-space: nowrap; opacity: .62; }
+.ob__goal-n { display: flex; align-items: baseline; gap: 5px; flex: none; } /* "1 / day": the same label on every row, so the numbers line up */
+.ob__goal-n span { width: 18px; text-align: center; font-variant-numeric: tabular-nums; font-family: var(--font-serif); font-size-adjust: var(--adjust-serif); font-size: var(--text-3xl); line-height: 1; }
+.ob__goal-n small { font-family: var(--font-sans); font-size: 13px; white-space: nowrap; opacity: .62; }
 
 /* 5 name + summary */
 .ob__field input { width: 100%; height: 60px; margin-top: var(--space-xs); padding: 0 18px; border-radius: var(--r-base); outline: 0;
@@ -568,12 +610,6 @@ body:has(main.ob) { padding-bottom: 0 !important; }
   font-family: var(--font-serif); font-size-adjust: var(--adjust-serif); font-size: var(--text-2xl); }
 .ob__field input::placeholder { color: color-mix(in srgb, var(--ob-light) 40%, transparent); }
 .ob__field input:focus { border-color: var(--ob-a400); }
-.ob__summary { display: flex; flex-direction: column; gap: 6px; margin-top: var(--space-sm); padding: 16px 18px; border-radius: var(--r-base);
-  background: color-mix(in srgb, var(--ob-a400) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ob-a400) 40%, transparent); }
-.ob__summary .t-label-xs { color: var(--ob-a400); }
-.ob__summary-main { font-family: var(--font-body); font-size-adjust: var(--adjust-body); font-size: var(--text-lg); line-height: 1.35; }
-.ob__summary-main b { font-weight: 600; }
-.ob__summary-sub { font-family: var(--font-body); font-size-adjust: var(--adjust-body); font-size: var(--text-sm); color: color-mix(in srgb, var(--ob-light) 72%, transparent); }
 
 /* bottom CTA, pinned over a soft fade of the page colour */
 .ob__cta { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; align-items: stretch; gap: 4px;
@@ -675,7 +711,20 @@ body:has(main.ob) { padding-bottom: 0 !important; }
 .ob__step--setup { margin-block: auto; padding-bottom: var(--space-sm); }
 .ob__step--setup .ob__demo { height: 250px; }
 .ob__step--setup .ob__demo-card { width: 180px; height: 240px; margin-left: -90px; }
-@media (prefers-reduced-motion: reduce) { .ob__body, .ob__stack-card, .ob__demo-card { animation: none; } }
+/* 6 done: a short success moment, then the whole screen eases out and Discover takes over */
+.ob--done .ob__body { justify-content: center; animation: none; }
+.ob__step--done { align-items: center; text-align: center; padding-bottom: 12vh; }
+.ob__step--done .ob__lead { margin-inline: auto; }
+.ob__art--done svg { overflow: visible; }
+.ob__art--done svg { animation: ob-done-book 900ms cubic-bezier(.22, 1, .36, 1) both; }
+.ob__art--done path:last-child { transform-box: fill-box; transform-origin: 50% 100%; animation: ob-done-rays 700ms 450ms cubic-bezier(.34, 1.56, .64, 1) both; }
+.ob__step--done .ob__title { animation: ob-done-up 700ms 280ms cubic-bezier(.22, 1, .36, 1) both; }
+.ob__step--done .ob__lead { animation: ob-done-up 700ms 420ms cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes ob-done-book { from { opacity: 0; transform: translateY(10px) scale(.82); } }
+@keyframes ob-done-rays { from { opacity: 0; transform: scale(.3); } }
+@keyframes ob-done-up { from { opacity: 0; transform: translateY(12px); } }
+.ob.is-leaving { opacity: 0; transform: scale(.985); transition: opacity 500ms ease, transform 500ms ease; }
+@media (prefers-reduced-motion: reduce) { .ob__body, .ob__stack-card, .ob__demo-card, .ob__step--done *, .ob__art--done svg { animation: none; } }
 
 /* ====================== Studio (/studio): sources in, story draft out ====================== */
 .studio { min-height: 100svh; padding: calc(var(--h-nav) + var(--space-sm)) 20px calc(var(--space-xl) + 80px); background: var(--c-cream); color: var(--c-ink); }

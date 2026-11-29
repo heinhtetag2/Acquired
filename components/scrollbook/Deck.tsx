@@ -185,7 +185,7 @@ export default function Deck({ cards: curatedCards, extra = [], topic, seenFilte
       return;
     }
     const href = `/scrollbook/${current.slug}`;
-    markSeen(current.slug, "open"); // it counts as read only once you reach its end (ReadEnd)
+    markSeen(current.slug, "open"); // the story page counts it as read when it opens (MarkRead)
     // leave the shuffle for the story page's "Next" button (lib/deckRun.ts)
     if (order) startRun(sessionKey, location.pathname + location.search, order.map((i) => cards[i].slug), current.slug);
     navigateWithTransition(() => router.push(href), onStoryPage, storyImageReady);
@@ -229,6 +229,14 @@ export default function Deck({ cards: curatedCards, extra = [], topic, seenFilte
   const top = recallCard ?? current; // the card on top: the memory, or the next story
   const colors = top?.colors ?? cards[0]?.colors;
   const style = colors && ({ "--deck-dark": colors.dark, "--deck-light": colors.light, "--deck-a400": colors.a400, "--deck-a500": colors.a500 } as React.CSSProperties);
+  // the page behind Discover takes the card's dark colour, so the strip iOS draws under the app (Home Screen) matches it
+  const pageDark = colors?.dark;
+  useEffect(() => {
+    if (!pageDark) return;
+    const html = document.documentElement;
+    html.style.backgroundColor = pageDark;
+    return () => { html.style.backgroundColor = ""; };
+  }, [pageDark]);
   const dx = fly === "right" ? 700 : fly === "left" ? -700 : drag;
   const lean = Math.max(-1, Math.min(1, drag / SWIPE));
 

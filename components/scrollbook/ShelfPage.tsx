@@ -7,6 +7,31 @@ import { track } from "@/lib/navTrail";
 import { loadSaved, setSaved } from "@/lib/saved";
 import ShelfNotes from "./ShelfNotes";
 
+// empty-state drawings, in the same line style as onboarding's: a story card with a bookmark ribbon (nothing saved
+// yet), and an open book with its ribbon marker (nothing read yet)
+const g48 = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+const SavedArt = () => (
+  <svg viewBox="0 0 48 48" aria-hidden>
+    <g {...g48}>
+      <rect x="9.5" y="10" width="21" height="29" rx="3" transform="rotate(-9 20 24.5)" opacity=".45" />
+      <rect x="16" y="8" width="22" height="31" rx="3" />
+      <path d="M16 27.5h22" />
+      <path d="M20 31.5h11M20 35h7" />
+      <path d="M29 8v10.5l2.75-2 2.75 2V8" />
+    </g>
+  </svg>
+);
+const ReadArt = () => (
+  <svg viewBox="0 0 48 48" aria-hidden>
+    <g {...g48}>
+      <path d="M24 14c-4-3-10-3.5-15-2.5v24c5-1 11-.5 15 2.5 4-3 10-3.5 15-2.5v-24c-5-1-11-.5-15 2.5Z" />
+      <path d="M24 14v24" />
+      <path d="M13 18c2.6-.4 5.2 0 7 .9M13 23c2.6-.4 5.2 0 7 .9M13 28c2.6-.4 5.2 0 7 .9M28 18.9c1.8-.9 4.4-1.3 7-.9M28 23.9c1.8-.9 4.4-1.3 7-.9" />
+      <path d="M30 31v9l2-1.6 2 1.6v-9.4" />
+    </g>
+  </svg>
+);
+
 /* Shelf: the one page that holds only what you chose to keep (Discover shuffles; the Shelf remembers).
    saved: every story you kept, newest save first (opened ones are tagged "Read"; saving from a story's own page
           counts as opening it, so reads must never hide a save). Old unread saves get a gentle "Revisit?" nudge.
@@ -157,7 +182,8 @@ export default function ShelfPage({ items, topics }: { items: ShelfItem[]; topic
         </div>
         {ready && notes && <ShelfNotes threads={threads} bySlug={bySlug} />}
         {ready && !notes && !shelf.length && (
-          <div className="shelf__empty">
+          <div className="shelf__empty" key={tab}>
+            <span className="shelf__empty-art" aria-hidden>{tab === "read" ? <ReadArt /> : <SavedArt />}</span>
             <p className="t-body">{tab === "read" ? "Stories you read show up here, so you can find them again." : "Nothing saved yet. Swipe right on a story in Discover to keep it here."}</p>
             <Link href="/" className="shelf__cta t-label-xs">Go to Discover</Link>
           </div>

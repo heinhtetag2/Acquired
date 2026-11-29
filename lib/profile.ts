@@ -46,6 +46,13 @@ export const saveName = (v: string) => set(K.name, v.trim());
 export type Account = { method: "apple" | "google" | "email"; email?: string; at: number };
 export const loadAccount = () => get<Account | null>(K.account, null);
 export const saveAccount = (a: Omit<Account, "at">) => set(K.account, { ...a, at: Date.now() });
+/** Sign out (demo): forgets the sign-in and sends you back through the welcome. Your reading stays in this browser. */
+export function signOut() { try { localStorage.removeItem(K.account); localStorage.removeItem(K.onboarded); } catch {} window.dispatchEvent(new Event(EVT)); }
+/** Clear reading history: what you've opened, read and skipped, and the reading log (streaks, this week). Saves and notes stay. */
+export function clearHistory() {
+  try { [K.activity, "scrollbook:seen", "scrollbook:deck-run"].forEach((k) => localStorage.removeItem(k)); } catch {}
+  window.dispatchEvent(new Event(EVT));
+}
 
 /** Log a story read today (called when the reader reaches its end). */
 export function logRead(slug: string) {

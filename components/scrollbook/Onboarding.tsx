@@ -11,7 +11,7 @@ import { GOALS, loadAccount, loadGoal, loadInterests, loadName, saveAccount, sav
 
 export type OnboardTopic = { slug: string; title: string; count: number; stories: string[]; art?: string };
 type Stack = { slug: string; title: string; art?: string }[];
-type Step = "welcome" | "auth" | "email" | "code" | "how" | "interests" | "goal" | "ready";
+type Step = "welcome" | "auth" | "email" | "code" | "how" | "interests" | "goal" | "ready" | "done"; // ready = asks your name, if sign-up didn't
 type Mode = "signup" | "login";
 
 const MIN = 2;
@@ -22,8 +22,7 @@ const isEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
 const ic = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 // a thin chevron (Medium's), lighter than the app's arrows
-const BackIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="currentColor" strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" /></svg>);
-const CloseIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" {...ic} /></svg>);
+const PillBackIcon = () => (<svg viewBox="0 0 16 16" aria-hidden><path d="M13 8H3M7 4 3 8l4 4" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" /></svg>);
 const SaveIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><path d="M6.5 4.5h11v15l-5.5-4-5.5 4z" {...ic} /></svg>);
 const XIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><path d="M6.5 6.5l11 11M17.5 6.5l-11 11" {...ic} /></svg>);
 const TapIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><path d="M9 11.5V5.8a1.6 1.6 0 0 1 3.2 0v5.2l4 .9c1 .2 1.7 1.2 1.5 2.2l-.8 4.4c-.2.9-1 1.5-1.9 1.5h-4.4c-.6 0-1.2-.3-1.6-.8L5.6 15.4a1.5 1.5 0 0 1 2.2-2L9 14.6" {...ic} /></svg>);
@@ -33,7 +32,20 @@ const SendIcon = () => (<svg viewBox="0 0 48 48" aria-hidden><g fill="none" stro
 const g48 = { fill: "none", stroke: "currentColor", strokeWidth: 1.4, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 // interests: a few books on a shelf, one leaning (what you'd like to read)
 const ShelfArt = () => (<svg viewBox="0 0 48 48" aria-hidden><g {...g48}><path d="M6 39h36" /><rect x="10" y="15" width="6" height="24" rx="1" /><path d="M12 19h2M12 35h2" /><rect x="17.5" y="10" width="7.5" height="29" rx="1" /><path d="M19.8 14.5h3M19.8 18h3M19.8 34.5h3" /><g transform="rotate(18 32.5 39)"><rect x="26.5" y="13" width="6" height="26" rx="1" /><path d="M28.5 17h2" /></g></g></svg>);
-const TargetArt = () => (<svg viewBox="0 0 48 48" aria-hidden><g {...g48}><circle cx="22" cy="26" r="15" /><circle cx="22" cy="26" r="9.5" /><circle cx="22" cy="26" r="4" /><path d="M22 26 37 11M33 9.5l4.5 1.5 1.5 4.5M37 11l4-1" /></g><path d="M8 9v3M6.5 10.5h3" {...g48} /></svg>);
+// a plain dartboard target with an arrow in the bull: three even rings, a solid centre, a straight shaft with two
+// pairs of fletching at the tail. No sparkles, just the object
+const TargetArt = () => (
+  <svg viewBox="0 0 48 48" aria-hidden>
+    <g {...g48} strokeWidth={1.6}>
+      <circle cx="21" cy="27" r="16" />
+      <circle cx="21" cy="27" r="10.5" />
+      <circle cx="21" cy="27" r="5" />
+      <path d="M21 27 40 8" />
+      <path d="M35 13v-5.5M35 13h5.5M38.5 9.5V4M38.5 9.5H44" />
+    </g>
+    <circle cx="21" cy="27" r="1.9" fill="currentColor" />
+  </svg>
+);
 const BookArt = () => (<svg viewBox="0 0 48 48" aria-hidden><g {...g48}><path d="M24 15c-4-3-10-3.5-15-2.5v24c5-1 11-.5 15 2.5 4-3 10-3.5 15-2.5v-24c-5-1-11-.5-15 2.5Z" /><path d="M24 15v24" /><path d="M13 19c2.6-.4 5.2 0 7 .9M13 24c2.6-.4 5.2 0 7 .9M28 19.9c1.8-.9 4.4-1.3 7-.9M28 24.9c1.8-.9 4.4-1.3 7-.9" /><path d="M24 4.5v4M18.5 6.5l1.6 2.6M29.5 6.5l-1.6 2.6" /></g></svg>);
 const MailIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><rect x="3.5" y="5.5" width="17" height="13" rx="2" {...ic} /><path d="m4 7 8 6 8-6" {...ic} /></svg>);
 const AppleIcon = () => (<svg viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.2-2.8.8-3.5.8-.7 0-1.8-.8-3-.8-1.6 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6-.1 0-2.5-1-2.5-3.6ZM14.2 5.6c.6-.8 1.1-1.9 1-3-.9 0-2.1.6-2.7 1.4-.6.7-1.1 1.8-1 2.9 1 .1 2.1-.5 2.7-1.3Z" /></svg>);
@@ -42,6 +54,47 @@ const GoogleIcon = () => (<svg viewBox="0 0 24 24" aria-hidden>
   <path fill="#34A853" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" />
   <path fill="#FBBC05" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z" />
   <path fill="#EA4335" d="M12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10c.8-2.3 3-4.1 5.6-4.1Z" /></svg>);
+
+/* "How it works": three story cards fanned out (one in the middle, one leaning out on each side), each a cover with
+   loading lines under it. Every few seconds the middle card is swiped the way the tips below say: it's pulled a little
+   first (so it reads as a drag, not a slideshow), then thrown to the left, and
+   settles at the back on that side while the next card comes to the middle. Still with reduced motion. */
+type Dir = "left" | "right";
+const SWIPES: Dir[] = ["left"]; // always the same way, so the motion is easy to follow (each card still gets its turn in the middle)
+function DemoDeck({ stack }: { stack: Stack }) {
+  const cards = stack.slice(0, 3);
+  // which card sits where; Avengers: Doomsday (the second) starts in the middle
+  const [fan, setFan] = useState({ left: 0, mid: 1, right: 2, n: 0, dir: null as Dir | null });
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setFan((f) => {
+      const dir = SWIPES[f.n % SWIPES.length];
+      // thrown left: the middle card ends at the back left, the left card goes round behind to the right, the right one comes in
+      return dir === "left" ? { left: f.mid, mid: f.right, right: f.left, n: f.n + 1, dir }
+        : { right: f.mid, mid: f.left, left: f.right, n: f.n + 1, dir };
+    }), 2800);
+    return () => clearInterval(id);
+  }, []);
+  const where = (i: number): Dir | "mid" => (fan.mid === i ? "mid" : fan.left === i ? "left" : "right");
+  // the card that was just swiped ("out") and the one going round behind ("around"), named by the way they move
+  const motion = (i: number) => {
+    if (!fan.dir) return "";
+    const at = where(i);
+    if (at === fan.dir) return ` is-out-${fan.dir}`;
+    if (at !== "mid") return ` is-around-${at}`;
+    return "";
+  };
+  return (
+    <div className={`ob__demo${fan.n === 0 ? " is-new" : ""}`} aria-hidden>
+      {cards.map((c, i) => (
+        <div key={c.slug} className={`ob__demo-card is-${where(i)}${motion(i)}`}>
+          <div className="ob__demo-art">{c.art && <img src={c.art} alt="" />}</div>
+          <div className="ob__demo-lines"><span /><span /><span /></div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; stack: Stack }) {
   const router = useRouter();
@@ -74,6 +127,16 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
     try { Object.keys(sessionStorage).filter((k) => k.startsWith("scrollbook:deck")).forEach((k) => sessionStorage.removeItem(k)); } catch {}
     router.replace(editOnly ? "/me" : "/");
   };
+  // the last screen: a short "You're all set" moment with no buttons, then it fades and lands on Discover
+  const [leaving, setLeaving] = useState(false);
+  const named = hadName && !!name.trim();
+  useEffect(() => {
+    if (step !== "done") return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const a = setTimeout(() => setLeaving(true), reduce ? 1400 : 2300);
+    const b = setTimeout(finish, reduce ? 1500 : 2800);
+    return () => { clearTimeout(a); clearTimeout(b); };
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
   const skip = () => { setOnboarded(); router.replace("/"); };
   const startAuth = (m: Mode) => { setMode(m); go("auth"); };
   // Apple / Google: no real sign-in yet, so they go straight on (log in: into the app; sign up: to setup)
@@ -81,11 +144,8 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
   const sendCode = () => { saveAccount({ method: "email", email: email.trim() }); if (mode === "signup") { saveName(name); setHadName(!!name.trim()); } go("code"); };
   const validate = () => { if (mode === "login") skip(); else go("how"); };
 
-  const titles = picked.map((s) => topics.find((t) => t.slug === s)?.title).filter(Boolean) as string[];
-  // stories in your picks, counting one that sits in two of your topics once
-  const deckSize = new Set(topics.filter((t) => picked.includes(t.slug)).flatMap((t) => t.stories)).size;
   const setupAt = SETUP.indexOf(step);
-  const emailOk = isEmail(email) && (mode === "login" || name.trim().length > 0);
+  const emailOk = isEmail(email); // the name is optional: leave it empty and setup asks for it at the end, as it does after Apple / Google
 
   // the pinned button (and the helper line under it) for each step
   const cta: { label: string; onClick: () => void; disabled?: boolean; hint?: string } | null =
@@ -93,19 +153,20 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
     step === "how" ? { label: "Continue", onClick: () => go("interests") }
     : step === "interests" ? { label: editOnly ? "Save interests" : "Continue", onClick: editOnly ? finish : () => go("goal"), disabled: picked.length < MIN,
         hint: picked.length < MIN ? `Pick ${MIN - picked.length} more to continue` : undefined }
-    : step === "goal" ? { label: "Continue", onClick: () => go("ready") }
-    : step === "ready" ? { label: "Start discovering", onClick: finish }
+    : step === "goal" ? { label: "Continue", onClick: () => go(named ? "done" : "ready") }
+    : step === "ready" ? { label: "Continue", onClick: () => go("done"), disabled: !name.trim() }
     : null;
 
   return (
-    <main id="main" className={`ob ob--${step}`} data-theme="dark">
+    <main id="main" className={`ob ob--${step}${leaving ? " is-leaving" : ""}`} data-theme="dark">
       {/* top row: back (or close, on the code sheet), the setup progress, and Skip. None on welcome or on
           create account / log in (like Medium's: that screen is a starting point, not a step to undo) */}
-      {step !== "welcome" && step !== "auth" && (
+      {step !== "welcome" && step !== "auth" && step !== "done" && (
         <div className="ob__top">
           {/* no back on "How it works": you've just signed up, there's nothing to go back to (the slot keeps the bar in place) */}
           {step === "how" && !editOnly ? <span />
-            : <button type="button" className="ob__icon" onClick={back} aria-label={step === "code" ? "Close" : "Back"}>{step === "code" ? <CloseIcon /> : <BackIcon />}</button>}
+            /* the same Back pill as a story's "← Discover", so going back looks the same everywhere (the code screen too) */
+            : <button type="button" className="btn btn--back ob__back" onClick={back}><PillBackIcon /><span>Back</span></button>}
           {SHOW_PROGRESS && setupAt >= 0 && !editOnly ? (
             <div className="ob__progress" role="progressbar" aria-valuemin={1} aria-valuemax={SETUP.length} aria-valuenow={setupAt + 1} aria-label={`Step ${setupAt + 1} of ${SETUP.length}`}>
               {SETUP.map((s, i) => <span key={s} className={i <= setupAt ? "is-on" : ""} />)}
@@ -150,7 +211,7 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
               <p className="ob__switch-q">{mode === "signup" ? "Already have an account?" : "New to Scrollbook?"}</p>
               <button type="button" className="ob__btn" onClick={() => setMode(mode === "signup" ? "login" : "signup")}>{mode === "signup" ? "Log in" : "Create account"}</button>
             </div>
-            <p className="ob__fine">By continuing, you agree to Scrollbook&rsquo;s Terms of Service and acknowledge our Privacy Policy.</p>
+            <p className="ob__fine">By continuing, you agree to Scrollbook&rsquo;s <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and acknowledge our <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
           </section>
         )}
 
@@ -161,8 +222,8 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
             <form className="ob__form" onSubmit={(e) => { e.preventDefault(); if (emailOk) sendCode(); }}>
               {mode === "signup" && (
                 <label className="ob__input">
-                  <span className="ob__label">Your name</span>
-                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane Doe" autoComplete="name" maxLength={40} autoFocus />
+                  <span className="ob__label">Your first name <span className="ob__optional">(optional)</span></span>
+                  <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Jane" autoComplete="given-name" maxLength={40} autoFocus />
                 </label>
               )}
               <label className="ob__input">
@@ -171,7 +232,7 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
               </label>
               <button type="submit" className="ob__btn ob__btn--primary ob__form-go" disabled={!emailOk}>{mode === "signup" ? "Create account" : "Send code"}</button>
             </form>
-            <p className="ob__fine ob__fine--end">We&rsquo;ll email you a 6-digit code, no password needed. By continuing, you agree to Scrollbook&rsquo;s Terms of Service and Privacy Policy.</p>
+            <p className="ob__fine ob__fine--end">We&rsquo;ll email you a 6-digit code, no password needed. By continuing, you agree to Scrollbook&rsquo;s <a href="/terms" target="_blank" rel="noopener">Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a>.</p>
           </section>
         )}
 
@@ -196,13 +257,7 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
 
         {step === "how" && (
           <section className="ob__step ob__step--setup">
-            <div className="ob__demo" aria-hidden>
-              <div className="ob__demo-card ob__demo-card--back"><div className="ob__demo-art">{stack[0]?.art && <img src={stack[0].art} alt="" />}</div><div className="ob__demo-lines"><span /><span /><span /></div></div>
-              <div className="ob__demo-card">
-                <div className="ob__demo-art">{stack[1]?.art && <img src={stack[1].art} alt="" />}</div>
-                <div className="ob__demo-lines"><span /><span /><span /></div>
-              </div>
-            </div>
+            <DemoDeck stack={stack} />
             <h1 className="ob__title">Swipe, save, read.</h1>
             <p className="ob__lead">Every card is a short true story. Here&rsquo;s how the deck works.</p>
             <ul className="ob__how">
@@ -235,9 +290,8 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
             <div className="ob__goals" role="radiogroup" aria-label="Daily goal">
               {GOALS.map((g) => (
                 <button key={g.n} type="button" role="radio" aria-checked={goal === g.n} className={`ob__goal${goal === g.n ? " is-on" : ""}`} onClick={() => setGoal(g.n)}>
-                  <span className="ob__goal-n">{g.n}</span>
-                  <span className="ob__goal-text"><b>{g.label}</b><span>{g.sub}</span></span>
-                  <span className="ob__goal-radio" aria-hidden />
+                  <span className="ob__goal-text"><b>{g.label}</b><span>About {g.n * 5} min</span></span>
+                  <span className="ob__goal-n" aria-label={`${g.n} ${g.n === 1 ? "story" : "stories"} a day`}><span aria-hidden>{g.n}</span><small aria-hidden>/ day</small></span>
                 </button>
               ))}
             </div>
@@ -247,20 +301,22 @@ export default function Onboarding({ topics, stack }: { topics: OnboardTopic[]; 
         {step === "ready" && (
           <section className="ob__step ob__step--setup">
             <span className="ob__art" aria-hidden><BookArt /></span>
-            <h1 className="ob__title">{hadName && name.trim() ? <>You&rsquo;re all set, {name.trim().split(" ")[0]}.</> : <>What should we call you?</>}</h1>
-            <p className="ob__lead">{hadName && name.trim() ? "Your first deck is shuffled and waiting." : "Just your first name is fine."}</p>
-            {!(hadName && name.trim()) && (
-              <label className="ob__input">
-                <span className="ob__label">Your name</span>
-                <input value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" autoComplete="given-name" maxLength={30}
-                  onKeyDown={(e) => { if (e.key === "Enter") finish(); }} />
-              </label>
-            )}
-            <div className="ob__summary">
-              <p className="t-label-xs">Your deck is ready</p>
-              <p className="ob__summary-main">{deckSize} stories{titles.length ? <> across <b>{titles.slice(0, 3).join(", ")}</b>{titles.length > 3 && ` +${titles.length - 3} more`}</> : null}</p>
-              <p className="ob__summary-sub">{GOALS.find((g) => g.n === goal)?.sub.replace(" · ", ", ")}</p>
-            </div>
+            <h1 className="ob__title">What should we call you?</h1>
+            <p className="ob__lead">Just your first name is fine.</p>
+            <label className="ob__input">
+              <span className="ob__label">Your name</span>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="First name" autoComplete="given-name" maxLength={30}
+                onKeyDown={(e) => { if (e.key === "Enter" && name.trim()) go("done"); }} />
+            </label>
+          </section>
+        )}
+
+        {/* the success moment: the book opens in with its rays, the words rise in after it; no back, no button */}
+        {step === "done" && (
+          <section className="ob__step ob__step--done" role="status">
+            <span className="ob__art ob__art--done" aria-hidden><BookArt /></span>
+            <h1 className="ob__title">You&rsquo;re all set{name.trim() ? `, ${name.trim().split(" ")[0]}` : ""}.</h1>
+            <p className="ob__lead">Your first deck is shuffled and waiting.</p>
           </section>
         )}
       </div>

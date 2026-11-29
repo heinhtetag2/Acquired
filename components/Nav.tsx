@@ -113,7 +113,8 @@ export default function Nav() {
               <text x="0" y="122" textLength={1376} lengthAdjust="spacing">SCROLLBOOK</text>
             </svg>
           </Link>
-          <SearchModal />
+          {/* no search while reading a story: Back / Next / Ask cover what a reader needs, and the story stays the focus */}
+          {!pathname.startsWith("/scrollbook/") && <SearchModal />}
           <div className="nav__actions">
             <button ref={menuBtn} className={`btn btn--nav nav__menu-btn ${menu.isOpen ? "is-open" : ""}`} aria-expanded={menu.isOpen} aria-controls="menu-popup" onClick={toggleMenu}>
               <span className="nav-wide">menu</span>

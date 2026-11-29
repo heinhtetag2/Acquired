@@ -21,7 +21,9 @@ export default function WelcomeRoute() {
       if (pic) used.add(pic);
       return { slug: f.slug, title: f.title, count: f.episodes.length, stories: f.episodes, art: pic };
     });
-  // three real covers for the welcome stack
-  const stack = scrollbookData.deck.slice(0, 3).map((d) => ({ slug: d.slug, title: getBook(d.slug)?.title ?? d.slug, art: art(d.slug) }));
+  // three real covers for the welcome stack and the "how it works" fan (Doomsday starts in the middle)
+  const STACK = ["valorant-hush", "avengers-doomsday", "iphone-17-pro"];
+  const stack = STACK.filter((slug) => scrollbookData.deck.some((d) => d.slug === slug))
+    .map((slug) => ({ slug, title: getBook(slug)?.title ?? slug, art: art(slug) }));
   return <Onboarding topics={topics} stack={stack} />;
 }

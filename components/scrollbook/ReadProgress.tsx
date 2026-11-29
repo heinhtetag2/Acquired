@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 /* Reading progress on a story: a thin line along the top bar's bottom edge that fills as you read, from the start of
-   the page to the end of the story's text (the ReadEnd marker), so it's full exactly when the story counts as read. */
+   the page to the end of the story's text (the ReadEnd marker), so it's full when you reach the end of the story. */
 export default function ReadProgress() {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {

@@ -45,7 +45,7 @@
 
 /* ====================== Nav ====================== */
 .nav {
-  position: fixed; inset: 0 0 auto 0; z-index: var(--z-nav); height: var(--h-nav);
+  position: fixed; inset: 0 0 auto 0; z-index: var(--z-nav); height: var(--h-nav); padding-top: env(safe-area-inset-top, 0px);
   display: flex; align-items: center; transition: all var(--dur-base);
   --bg: var(--c-cream); --fg: var(--c-ink);
 }

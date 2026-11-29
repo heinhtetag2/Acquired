@@ -29,7 +29,7 @@ export default function PlusGate({ slug }: { slug: string }) {
   const [locked, setLocked] = useState(false);
   const [plan, setPlan] = useState<"month" | "year">("year");
   useEffect(() => {
-    // free = the first 3 stories you finish today; a story you already finished today stays open
+    // free = the first 3 stories you open today; one you already opened today stays open
     const check = () => setLocked(overFreeLimit(slug));
     const t = setTimeout(check, 0);
     const offA = onPlusChange(check), offB = onProfileChange(check);

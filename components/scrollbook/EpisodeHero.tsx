@@ -152,7 +152,7 @@ export default function EpisodeHero({ ep }: { ep: Book }) {
             <p className="ep-disclaimer">Not investment advice. This story is for information and entertainment only.</p>
           </>
         )}
-        <ReadEnd slug={ep.slug} />
+        <ReadEnd />
       </div>
     </main>
   );

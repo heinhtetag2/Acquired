@@ -123,7 +123,8 @@
   --w-7xl: 1440px;
 
   /* ---------- component sizes ---------- */
-  --h-nav: 80px;
+  /* the top bar grows by the iPhone status-bar inset when Scrollbook runs from the Home Screen */
+  --h-nav: calc(80px + env(safe-area-inset-top, 0px));
   --btn-h: 50px;
   --btn-pad-x: 20px;
   --btn-gap: 6px;
@@ -202,7 +203,7 @@
     --space-3xl: 4rem;
     --space-4xl: 6rem;
     --page-pad: 20px;
-    --h-nav: 72px;
+    --h-nav: calc(72px + env(safe-area-inset-top, 0px));
   }
 }
 
@@ -384,7 +385,7 @@
    Discover and story pages are dark (each story's own colours). Everything else you open from them — search, the More sheet,
    the Shelf, the Library, your profile — uses this one deep, neutral dark, so moving around never feels like another app.
    Same tokens, flipped: "ink" is the light text, "cream" the dark background; the mixes are recomputed in this scope. */
-:is(.shelf, .lib, .me, .ob, .studio, .search-section.is-open, .bnav-sheet__panel, .sheet__panel, .drawer, .ss__panel) {
+:is(.shelf, .lib, .me, .legal, .ob, .studio, .search-section.is-open, .bnav-sheet__panel, .sheet__panel, .drawer, .ss__panel) {
   --c-ink: #ece5d8;
   --c-cream: #131517;
   --c-paper: #1b1e21;
@@ -416,3 +417,5 @@
 }
 /* the page behind those screens (and under the top bar) is the same dark */
 html:has(.shelf, .lib, .me), body:has(.shelf, .lib, .me) { background: #131517; }
+/* Discover and story pages too: iOS tints the status bar and the bottom edge from this colour, so cream showed as a light strip there */
+html:has(main.deck, [data-ep-theme], .legal), body:has(main.deck, [data-ep-theme], .legal) { background: #131517; }
